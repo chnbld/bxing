@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boxing Coach - AI-Powered Training</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .video-section {
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #videoFrame {
+            width: 100%;
+            height: auto;
+            max-height: 80vh;
+            display: block;
+        }
+
+        .video-placeholder {
+            color: #666;
+            font-size: 1.2em;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .control-group input,
+        .control-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            background: #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .status-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .status-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .status-value {
+            color: #333;
+        }
+
+        .status-value.running {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status-value.stopped {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .feedback-section {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 150px;
+        }
+
+        .feedback-section h3 {
+            color: #856404;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feedback-section h3::before {
+            content: "💬";
+            font-size: 1.5em;
+        }
+
+        .feedback-content {
+            color: #856404;
+            font-size: 1.1em;
+            line-height: 1.6;
+            min-height: 50px;
+        }
+
+        .feedback-content.empty {
+            color: #999;
+            font-style: italic;
+        }
+
+        .analysis-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .analysis-section h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        #analysisContent {
+            max-height: 600px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        #analysisContent::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #analysisContent::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        #analysisContent::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        #analysisContent::-webkit-scrollbar-thumb:hover {
+            background: #5568d3;
+        }
+
+        .analysis-item {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .analysis-item h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .analysis-item p {
+            color: #666;
+            margin: 5px 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .question-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+        }
+
+        .question-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .question-input-group input {
+            flex: 1;
+        }
+
+        .question-input-group button {
+            flex: 0 0 auto;
+            padding: 12px 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🥊 Boxing Coach</h1>
+            <p>AI-Powered Real-Time Training Analysis</p>
+        </div>
+
+        <div class="content">
+            <div>
+                <div class="video-section">
+                    <div id="videoContainer">
+                        <div class="video-placeholder">
+                            <p>🎥 Video feed will appear here</p>
+                            <p style="font-size: 0.9em; margin-top: 10px; opacity: 0.7;">
+                                Click "Start Analysis" to begin
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-section">
+                    <h3>📊 Real-Time Analysis</h3>
+                    <div id="analysisContent">
+                        <div class="analysis-item">
+                            <p style="color: #999; font-style: italic;">Waiting for analysis to start...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="sourceType">Video Source</label>
+                        <select id="sourceType">
+                            <option value="camera">Camera</option>
+                            <option value="file">Video File</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group" id="cameraSourceGroup">
+                        <label for="cameraId">Camera ID</label>
+                        <input type="number" id="cameraId" value="0" min="0" max="10">
+                    </div>
+
+                    <div class="control-group" id="fileSourceGroup" style="display: none;">
+                        <label for="videoFile">Video File Path</label>
+                        <input type="text" id="videoFile" placeholder="C:/path/to/video.mp4">
+                    </div>
+
+                    <div class="button-group">
+                        <button id="btnStart" class="btn-start">Start Analysis</button>
+                        <button id="btnStop" class="btn-stop" disabled>Stop</button>
+                    </div>
+
+                    <div class="status">
+                        <div class="status-item">
+                            <span class="status-label">Status:</span>
+                            <span class="status-value" id="statusValue">Stopped</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Frame Count:</span>
+                            <span class="status-value" id="frameCount">0</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Pose Detected:</span>
+                            <span class="status-value" id="poseDetected">No</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="feedback-section">
+                    <h3>AI Coach Feedback</h3>
+                    <div class="feedback-content empty" id="feedbackContent">
+                        No feedback yet. Start analysis to receive coaching tips!
+                    </div>
+                </div>
+
+                <!-- <div class="question-section">
+                    <h3 style="margin-bottom: 10px;">Ask the Coach</h3>
+                    <div class="question-input-group">
+                        <input type="text" id="questionInput" placeholder="Ask a question about boxing technique...">
+                        <button id="btnAsk" class="btn-start" style="flex: 0 0 auto;">Ask</button>
+                    </div>
+                </div> -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isRunning = false;
+        let lastAnalysisHash = '';
+        let analysisUpdateCounter = 0;
+
+        const sourceTypeSelect = document.getElementById('sourceType');
+        const cameraSourceGroup = document.getElementById('cameraSourceGroup');
+        const fileSourceGroup = document.getElementById('fileSourceGroup');
+        const btnStart = document.getElementById('btnStart');
+        const btnStop = document.getElementById('btnStop');
+        const btnAsk = document.getElementById('btnAsk');
+        const videoContainer = document.getElementById('videoContainer');
+        const statusValue = document.getElementById('statusValue');
+        const frameCount = document.getElementById('frameCount');
+        const poseDetected = document.getElementById('poseDetected');
+        const feedbackContent = document.getElementById('feedbackContent');
+        const analysisContent = document.getElementById('analysisContent');
+        const questionInput = document.getElementById('questionInput');
+
+        // Toggle source type
+        sourceTypeSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'camera') {
+                cameraSourceGroup.style.display = 'block';
+                fileSourceGroup.style.display = 'none';
+            } else {
+                cameraSourceGroup.style.display = 'none';
+                fileSourceGroup.style.display = 'block';
+            }
+        });
+
+        // Start analysis
+        btnStart.addEventListener('click', async () => {
+            const sourceType = sourceTypeSelect.value;
+            const source = sourceType === 'camera' 
+                ? document.getElementById('cameraId').value 
+                : document.getElementById('videoFile').value;
+
+            try {
+                const response = await fetch('/api/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        source: source,
+                        source_type: sourceType
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    isRunning = true;
+                    btnStart.disabled = true;
+                    btnStop.disabled = false;
+                    statusValue.textContent = 'Running';
+                    statusValue.className = 'status-value running';
+                    
+                    // Clear waiting message if it exists
+                    const waitingItems = analysisContent.querySelectorAll('.analysis-item');
+                    waitingItems.forEach(item => {
+                        if (item.textContent.includes('Waiting for analysis')) {
+                            item.remove();
+                        }
+                    });
+                    
+                    // Reset analysis tracking
+                    lastAnalysisHash = '';
+                    analysisUpdateCounter = 0;
+                    
+                    // Connect WebSocket
+                    connectWebSocket();
+                } else {
+                    showError(data.detail || 'Failed to start analysis');
+                }
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+            }
+        });
+
+        // Stop analysis
+        btnStop.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/stop', {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    isRunning = false;
+                    btnStart.disabled = false;
+                    btnStop.disabled = true;
+                    statusValue.textContent = 'Stopped';
+                    statusValue.className = 'status-value stopped';
+                    
+                    // Close WebSocket
+                    if (ws) {
+                        ws.close();
+                        ws = null;
+                    }
+                    
+                    // Clear video
+                    videoContainer.innerHTML = `
+                        <div class="video-placeholder">
+                            <p>🎥 Video feed stopped</p>
+                        </div>
+                    `;
+                    
+                    // Reset analysis
+                    lastAnalysisHash = '';
+                    analysisUpdateCounter = 0;
+                }
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+            }
+        });
+
+        // Ask question
+        btnAsk.addEventListener('click', async () => {
+            const question = questionInput.value.trim();
+            if (!question) return;
+
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ question: question })
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    feedbackContent.textContent = data.answer;
+                    feedbackContent.classList.remove('empty');
+                    questionInput.value = '';
+                } else {
+                    showError(data.detail || 'Failed to get answer');
+                }
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+            }
+        });
+
+        // Enter key for question
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                btnAsk.click();
+            }
+        });
+
+        // WebSocket connection
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.type === 'frame') {
+                    // Update video frame
+                    const img = document.createElement('img');
+                    img.id = 'videoFrame';
+                    img.src = data.frame;
+                    img.style.width = '100%';
+                    img.style.height = 'auto';
+                    img.style.maxHeight = '80vh';
+                    img.style.display = 'block';
+                    
+                    videoContainer.innerHTML = '';
+                    videoContainer.appendChild(img);
+                    
+                    // Update status
+                    frameCount.textContent = data.frame_count;
+                    poseDetected.textContent = data.pose_detected ? 'Yes' : 'No';
+                    
+                    // Update feedback
+                    if (data.ai_feedback) {
+                        feedbackContent.textContent = data.ai_feedback;
+                        feedbackContent.classList.remove('empty');
+                    }
+                    
+                    // Update analysis
+                    updateAnalysis(data.technique);
+                } else if (data.type === 'video_end') {
+                    showError('End of video reached');
+                    btnStop.click();
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showError('Connection error. Please try again.');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+            };
+        }
+
+        // Update analysis display - keeps history with newest on top
+        function updateAnalysis(technique) {
+            if (!technique.detected) {
+                // Only show "no pose detected" message if it's not already there
+                const existingItems = analysisContent.querySelectorAll('.analysis-item');
+                if (existingItems.length === 0 || !existingItems[0].textContent.includes('No pose detected')) {
+                    const noPoseDiv = document.createElement('div');
+                    noPoseDiv.className = 'analysis-item';
+                    noPoseDiv.innerHTML = `<p style="color: #999; font-style: italic;">No pose detected. Move into frame.</p>`;
+                    analysisContent.insertBefore(noPoseDiv, analysisContent.firstChild);
+                }
+                return;
+            }
+
+            // Create a hash of the current analysis to avoid duplicate entries
+            const currentHash = JSON.stringify({
+                guard: technique.guard_position?.position,
+                punch: technique.punch_detection?.type,
+                issues: technique.form_issues?.join(',')
+            });
+            
+            // Only add new entry if analysis has changed significantly
+            analysisUpdateCounter++;
+            if (currentHash === lastAnalysisHash && analysisUpdateCounter % 10 !== 0) {
+                return; // Skip if same analysis and not time for periodic update
+            }
+            lastAnalysisHash = currentHash;
+
+            // Create new analysis item container
+            const analysisItem = document.createElement('div');
+            analysisItem.className = 'analysis-item';
+            analysisItem.style.borderTop = '2px solid #667eea';
+            analysisItem.style.marginTop = '10px';
+            
+            let html = '';
+            const timestamp = new Date().toLocaleTimeString();
+            html += `<div style="font-size: 0.85em; color: #999; margin-bottom: 8px;">${timestamp}</div>`;
+            
+            // Guard position
+            const guard = technique.guard_position || {};
+            const guardBadge = guard.position === 'good' 
+                ? '<span class="badge badge-success">Good</span>'
+                : '<span class="badge badge-warning">Needs Work</span>';
+            
+            html += `
+                <div style="margin-bottom: 10px;">
+                    <h4>Guard Position ${guardBadge}</h4>
+                    <p>Status: ${guard.position || 'unknown'}</p>
+                    <p>Left hand: ${guard.left_up ? '✓ Up' : '✗ Down'}</p>
+                    <p>Right hand: ${guard.right_up ? '✓ Up' : '✗ Down'}</p>
+                </div>
+            `;
+            
+            // Punch detection
+            if (technique.punch_detection) {
+                const punch = technique.punch_detection;
+                html += `
+                    <div style="margin-bottom: 10px;">
+                        <h4>Punch Detected</h4>
+                        <p>Type: ${punch.type.replace('_', ' ').toUpperCase()}</p>
+                        <p>Extension: ${(punch.extension * 100).toFixed(1)}%</p>
+                    </div>
+                `;
+            }
+            
+            // Form issues
+            if (technique.form_issues && technique.form_issues.length > 0) {
+                html += `
+                    <div style="margin-bottom: 10px;">
+                        <h4>Form Issues <span class="badge badge-danger">${technique.form_issues.length}</span></h4>
+                        <p>${technique.form_issues.join(', ').replace(/_/g, ' ')}</p>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div style="margin-bottom: 10px;">
+                        <h4>Form Status <span class="badge badge-success">Good</span></h4>
+                        <p>No major issues detected!</p>
+                    </div>
+                `;
+            }
+            
+            // Angles
+            if (technique.angles) {
+                html += `
+                    <div>
+                        <h4>Elbow Angles</h4>
+                        <p>Left: ${technique.angles.left_elbow?.toFixed(1) || 'N/A'}°</p>
+                        <p>Right: ${technique.angles.right_elbow?.toFixed(1) || 'N/A'}°</p>
+                    </div>
+                `;
+            }
+            
+            analysisItem.innerHTML = html;
+            
+            // Remove "no pose detected" message if it exists
+            const noPoseItems = analysisContent.querySelectorAll('.analysis-item');
+            noPoseItems.forEach(item => {
+                if (item.textContent.includes('No pose detected')) {
+                    item.remove();
+                }
+            });
+            
+            // Prepend new analysis to the top
+            analysisContent.insertBefore(analysisItem, analysisContent.firstChild);
+            
+            // Limit to 20 most recent items to prevent excessive scrolling
+            const allItems = analysisContent.querySelectorAll('.analysis-item');
+            if (allItems.length > 20) {
+                for (let i = 20; i < allItems.length; i++) {
+                    allItems[i].remove();
+                }
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            
+            // Remove existing error
+            const existingError = document.querySelector('.error-message');
+            if (existingError) {
+                existingError.remove();
+            }
+            
+            // Add new error
+            document.querySelector('.controls').appendChild(errorDiv);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+
+        // Check status on load
+        async function checkStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                if (data.running) {
+                    isRunning = true;
+                    btnStart.disabled = true;
+                    btnStop.disabled = false;
+                    statusValue.textContent = 'Running';
+                    statusValue.className = 'status-value running';
+                    connectWebSocket();
+                }
+            } catch (error) {
+                console.error('Error checking status:', error);
+            }
+        }
+
+        // Initialize
+        checkStatus();
+    </script>
+</body>
+</html>
+

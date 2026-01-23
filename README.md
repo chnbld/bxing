@@ -37,6 +37,13 @@ Camera Feed → Pose Estimation → Biomechanical Analysis → ChatGPT API → V
    - Displays video feed with overlays
    - Provides video playback controls (pause, restart)
 
+6. **Web Application** (`app.py`)
+   - FastAPI-based web server
+   - WebSocket support for real-time video streaming
+   - RESTful API endpoints for control and interaction
+   - Modern HTML/CSS/JavaScript frontend
+   - Accessible from any device on the network
+
 ## Requirements
 
 - **Python 3.9+** (Python 3.10 or 3.11 recommended)
@@ -66,7 +73,33 @@ pip install -r requirements.txt
 
 ## Usage
 
-### Live Camera Feed (Default)
+### Web Application (Recommended)
+
+Start the FastAPI web server:
+```bash
+python app.py
+```
+
+Or using uvicorn directly:
+```bash
+uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+Then open your browser and navigate to:
+```
+http://localhost:8000
+```
+
+The web interface provides:
+- Real-time video streaming with pose detection
+- Live analysis display (guard position, punch detection, form issues)
+- AI coach feedback panel
+- Interactive Q&A with the AI coach
+- Support for both camera and video file input
+
+### Desktop Application (Original)
+
+#### Live Camera Feed (Default)
 ```bash
 python main.py
 ```
@@ -76,7 +109,7 @@ Or specify camera ID:
 python main.py -s 0
 ```
 
-### Video File Input
+#### Video File Input
 ```bash
 python main.py -s path/to/your/video.mp4
 ```
@@ -86,7 +119,7 @@ Or with looping (restarts video when it ends):
 python main.py -s path/to/your/video.mp4 --loop
 ```
 
-### Save Output Video
+#### Save Output Video
 Save the annotated video with pose detection, analysis, and ChatGPT feedback:
 ```bash
 python main.py -s path/to/your/video.mp4 -o output.mp4
@@ -99,7 +132,7 @@ python main.py -o output.mp4
 
 The output video will include all overlays: pose landmarks, guard status, punch detection, form issues, and ChatGPT coaching feedback.
 
-### Interactive Selection
+#### Interactive Selection
 If no source is specified, the app will prompt you to choose:
 1. Camera (default)
 2. Video file (enter path when prompted)
