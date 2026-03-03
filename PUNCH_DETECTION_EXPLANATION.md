@@ -83,5 +83,5 @@ The system works best when:
 
 ---
 
-*This detection system is part of our AI-powered boxing coaching application that combines computer vision (MediaPipe pose estimation) with biomechanical analysis and ChatGPT for natural language coaching feedback.*
+*This detection system is part of our AI-powered boxing coaching application that combines computer vision (YOLO26 pose estimation) with biomechanical analysis and ChatGPT for natural language coaching feedback.*
 

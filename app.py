@@ -8,8 +8,11 @@ import numpy as np
 import base64
 import json
 import asyncio
+import os
+import shutil
+from pathlib import Path
 from typing import Optional, Dict
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -78,6 +81,10 @@ class StartRequest(BaseModel):
 class AskRequest(BaseModel):
     question: str
 
+# Create uploads directory if it doesn't exist
+UPLOADS_DIR = Path("uploads")
+UPLOADS_DIR.mkdir(exist_ok=True)
+
 # Serve static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
@@ -87,6 +94,47 @@ async def get_root():
     """Serve the main HTML page."""
     with open("static/index.html", "r", encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
+
+
+@app.post("/api/upload")
+async def upload_video(file: UploadFile = File(...)):
+    """
+    Upload a video file.
+    
+    Args:
+        file: Uploaded video file
+        
+    Returns:
+        Dictionary with uploaded file path
+    """
+    try:
+        # Validate file type
+        if not file.filename:
+            raise HTTPException(status_code=400, detail="No file provided")
+        
+        # Check if it's a video file
+        allowed_extensions = {'.mp4', '.avi', '.mov', '.mkv', '.webm', '.flv', '.wmv'}
+        file_ext = Path(file.filename).suffix.lower()
+        if file_ext not in allowed_extensions:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Invalid file type. Allowed: {', '.join(allowed_extensions)}"
+            )
+        
+        # Save uploaded file
+        file_path = UPLOADS_DIR / file.filename
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        return {
+            "status": "uploaded",
+            "file_path": str(file_path),
+            "filename": file.filename
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error uploading file: {str(e)}")
 
 
 @app.post("/api/start")
@@ -108,6 +156,9 @@ async def start_analysis(request: StartRequest):
         else:
             if not request.source:
                 raise HTTPException(status_code=400, detail="Video file path required")
+            # Check if file exists
+            if not os.path.exists(request.source):
+                raise HTTPException(status_code=404, detail=f"Video file not found: {request.source}")
             app_state.video = VideoCapture(source=request.source, loop_video=False)
         
         # Initialize components

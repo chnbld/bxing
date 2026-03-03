@@ -28,3 +28,6 @@ screenshot_*.jpg
 Thumbs.db
 
 *.mp4
+
+# Uploaded files
+uploads/

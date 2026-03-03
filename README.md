@@ -17,7 +17,7 @@ Camera Feed → Pose Estimation → Biomechanical Analysis → ChatGPT API → V
    - Handles frame capture at optimal rate for real-time analysis
 
 2. **Pose Estimation** (`pose_analyzer.py`)
-   - Uses MediaPipe for body pose detection
+   - Uses YOLO26 (Ultralytics YOLOv8/v10) for body pose detection
    - Tracks key points: shoulders, elbows, wrists, hips, knees
 
 3. **Biomechanical Analysis** (`technique_analyzer.py`)
@@ -51,7 +51,7 @@ Camera Feed → Pose Estimation → Biomechanical Analysis → ChatGPT API → V
   - Python 3.11 offers best performance (~10-60% faster than 3.10)
 - Webcam/external camera OR video file (MP4, AVI, MOV, etc.)
 - OpenAI API key (for ChatGPT integration, optional - app works without it)
-- MediaPipe for pose estimation
+- Ultralytics YOLO for pose estimation (automatically downloads model on first run)
 
 ## Installation
 

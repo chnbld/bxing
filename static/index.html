@@ -404,8 +404,11 @@
                     </div>
 
                     <div class="control-group" id="fileSourceGroup" style="display: none;">
-                        <label for="videoFile">Video File Path</label>
-                        <input type="text" id="videoFile" placeholder="C:/path/to/video.mp4">
+                        <label for="videoFile">Select Video File</label>
+                        <input type="file" id="videoFile" accept="video/*" style="padding: 8px;">
+                        <div id="fileInfo" style="margin-top: 8px; font-size: 0.9em; color: #666; display: none;">
+                            <span id="fileName"></span>
+                        </div>
                     </div>
 
                     <div class="button-group">
@@ -458,32 +461,90 @@
         const fileSourceGroup = document.getElementById('fileSourceGroup');
         const btnStart = document.getElementById('btnStart');
         const btnStop = document.getElementById('btnStop');
-        const btnAsk = document.getElementById('btnAsk');
+        const btnAsk = document.getElementById('btnAsk'); // May be null if commented out
         const videoContainer = document.getElementById('videoContainer');
         const statusValue = document.getElementById('statusValue');
         const frameCount = document.getElementById('frameCount');
         const poseDetected = document.getElementById('poseDetected');
         const feedbackContent = document.getElementById('feedbackContent');
         const analysisContent = document.getElementById('analysisContent');
-        const questionInput = document.getElementById('questionInput');
+        const questionInput = document.getElementById('questionInput'); // May be null if commented out
+        const videoFileInput = document.getElementById('videoFile');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        
+        let uploadedFilePath = null;
 
         // Toggle source type
         sourceTypeSelect.addEventListener('change', (e) => {
             if (e.target.value === 'camera') {
                 cameraSourceGroup.style.display = 'block';
                 fileSourceGroup.style.display = 'none';
+                uploadedFilePath = null;
             } else {
                 cameraSourceGroup.style.display = 'none';
                 fileSourceGroup.style.display = 'block';
+            }
+        });
+        
+        // Handle file selection
+        videoFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) {
+                fileInfo.style.display = 'none';
+                uploadedFilePath = null;
+                return;
+            }
+            
+            // Show file name
+            fileName.textContent = `Selected: ${file.name}`;
+            fileInfo.style.display = 'block';
+            
+            // Upload file
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    uploadedFilePath = data.file_path;
+                    fileName.textContent = `✓ Uploaded: ${file.name}`;
+                    fileName.style.color = '#28a745';
+                } else {
+                    fileName.textContent = `✗ Upload failed: ${data.detail || 'Unknown error'}`;
+                    fileName.style.color = '#dc3545';
+                    uploadedFilePath = null;
+                    showError(data.detail || 'Failed to upload file');
+                }
+            } catch (error) {
+                fileName.textContent = `✗ Upload error: ${error.message}`;
+                fileName.style.color = '#dc3545';
+                uploadedFilePath = null;
+                showError(`Error uploading file: ${error.message}`);
             }
         });
 
         // Start analysis
         btnStart.addEventListener('click', async () => {
             const sourceType = sourceTypeSelect.value;
-            const source = sourceType === 'camera' 
-                ? document.getElementById('cameraId').value 
-                : document.getElementById('videoFile').value;
+            let source;
+            
+            if (sourceType === 'camera') {
+                source = document.getElementById('cameraId').value;
+            } else {
+                // For file source, use uploaded file path
+                if (!uploadedFilePath) {
+                    showError('Please select and upload a video file first');
+                    return;
+                }
+                source = uploadedFilePath;
+            }
 
             try {
                 const response = await fetch('/api/start', {
@@ -564,40 +625,42 @@
             }
         });
 
-        // Ask question
-        btnAsk.addEventListener('click', async () => {
-            const question = questionInput.value.trim();
-            if (!question) return;
+        // Ask question (only if elements exist)
+        if (btnAsk && questionInput) {
+            btnAsk.addEventListener('click', async () => {
+                const question = questionInput.value.trim();
+                if (!question) return;
 
-            try {
-                const response = await fetch('/api/ask', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ question: question })
-                });
+                try {
+                    const response = await fetch('/api/ask', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ question: question })
+                    });
 
-                const data = await response.json();
-                
-                if (response.ok) {
-                    feedbackContent.textContent = data.answer;
-                    feedbackContent.classList.remove('empty');
-                    questionInput.value = '';
-                } else {
-                    showError(data.detail || 'Failed to get answer');
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        feedbackContent.textContent = data.answer;
+                        feedbackContent.classList.remove('empty');
+                        questionInput.value = '';
+                    } else {
+                        showError(data.detail || 'Failed to get answer');
+                    }
+                } catch (error) {
+                    showError(`Error: ${error.message}`);
                 }
-            } catch (error) {
-                showError(`Error: ${error.message}`);
-            }
-        });
+            });
 
-        // Enter key for question
-        questionInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                btnAsk.click();
-            }
-        });
+            // Enter key for question
+            questionInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    btnAsk.click();
+                }
+            });
+        }
 
         // WebSocket connection
         function connectWebSocket() {
